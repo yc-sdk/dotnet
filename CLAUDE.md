@@ -47,7 +47,8 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `bash tests/aot.sh [RID]`: pack `YcSdk`, publish `tests/YcSdk.AotApp` from that package with Native AOT, test the
   package and run the binary. There is no cross-OS compilation: run it on the OS you check. Linux needs `clang` and
   zlib headers; the images `mcr.microsoft.com/dotnet/sdk:10.0-noble-aot` and `10.0-alpine-aot` have them
-- `dotnet format`: fix the style; CI runs it with `--verify-no-changes`
+- `dotnet format whitespace --exclude src/YcSdk/Generated` and `dotnet format style --exclude src/YcSdk/Generated`: fix
+  the style; CI runs both with `--verify-no-changes`. The plain `dotnet format` also runs the analyzers and is slow
 
 ## Conventions
 
