@@ -5,6 +5,7 @@ using Google.Protobuf.WellKnownTypes;
 using Google.Rpc;
 using Grpc.Core;
 using Grpc.Net.Client;
+using YcSdk.Compute.V1.Instancegroup;
 using Status = Google.Rpc.Status;
 
 namespace YcSdk.AotApp;
@@ -43,6 +44,36 @@ internal static class Checks
                 return e.StatusCode == StatusCode.Internal;
             }
         });
+        await CheckAsync("a null request is rejected", () => Task.FromResult(
+            Error<ArgumentNullException>(() => Groups.CreateAsync(null!)) is { ParamName: "request" }));
+        await CheckAsync("a missing required field is rejected", () => Task.FromResult(
+            Error<ArgumentException>(() => Groups.CreateAsync(new CreateInstanceGroupRequest())) is
+            {
+                ParamName: "request",
+                Message: var message,
+            } && message.StartsWith(
+                "yandex.cloud.compute.v1.instancegroup.CreateInstanceGroupRequest: required field \"folder_id\" is not set")));
+        await CheckAsync("a missing nested field is rejected with its path", () =>
+        {
+            var request = GroupRequest();
+            request.InstanceTemplate.ResourcesSpec = null;
+            return Task.FromResult(Error<ArgumentException>(() => Groups.CreateAsync(request))!
+                .Message.Contains("\"instance_template.resources_spec\""));
+        });
+        await CheckAsync("a complete request passes", () => Task.FromResult(
+            Error<NotImplementedException>(() => Groups.CreateAsync(GroupRequest())) is not null));
+        await CheckAsync("required fields are not checked under an update mask", () =>
+        {
+            var request = new UpdateInstanceGroupRequest { InstanceGroupId = "id", Name = "new" };
+            var strict = Error<ArgumentException>(() => Groups.UpdateAsync(request));
+            request.UpdateMask = new FieldMask { Paths = { "name" } };
+            return Task.FromResult(strict is not null
+                && Error<NotImplementedException>(() => Groups.UpdateAsync(request)) is not null);
+        });
+        await CheckAsync("streams and helpers check the request at once", () => Task.FromResult(
+            Error<ArgumentException>(() => Groups.ListAllAsync(new ListInstanceGroupsRequest())) is not null
+            && Error<ArgumentException>(() =>
+                Groups.ResolveIdAsync(new ListInstanceGroupsRequest { FolderId = "f" }, "")) is { ParamName: "name" }));
         return failed;
 
         async Task CheckAsync(string name, Func<Task<bool>> check)
@@ -63,6 +94,37 @@ internal static class Checks
             }
 
             await log.WriteLineAsync($"{name}: {result}");
+        }
+    }
+
+    private static InstanceGroupClient Groups { get; } = new(new Sdk());
+
+    private static CreateInstanceGroupRequest GroupRequest() => new()
+    {
+        FolderId = "folder",
+        ServiceAccountId = "account",
+        InstanceTemplate = new InstanceTemplate
+        {
+            PlatformId = "standard-v3",
+            ResourcesSpec = new ResourcesSpec { Memory = 1, Cores = 2 },
+        },
+        ScalePolicy = new ScalePolicy(),
+        DeployPolicy = new DeployPolicy(),
+        AllocationPolicy = new AllocationPolicy(),
+    };
+
+    /// <summary>The exception of this very type thrown by the call itself, before any task.</summary>
+    private static T? Error<T>(Func<object> call)
+        where T : Exception
+    {
+        try
+        {
+            call();
+            return null;
+        }
+        catch (Exception e) when (e.GetType() == typeof(T))
+        {
+            return (T)e;
         }
     }
 

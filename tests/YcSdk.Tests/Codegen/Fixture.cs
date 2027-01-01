@@ -11,6 +11,13 @@ internal sealed class ProtocFactAttribute : FactAttribute
         : base(file, line) => Skip = Protoc.IsSupported ? null : "protoc of Grpc.Tools needs glibc";
 }
 
+/// <summary>A parameterized test that runs protoc.</summary>
+internal sealed class ProtocTheoryAttribute : TheoryAttribute
+{
+    public ProtocTheoryAttribute([CallerFilePath] string? file = null, [CallerLineNumber] int line = -1)
+        : base(file, line) => Skip = Protoc.IsSupported ? null : "protoc of Grpc.Tools needs glibc";
+}
+
 /// <summary>Small protos in a temporary folder; the options come from the real cloudapi.</summary>
 internal sealed class Fixture : IDisposable
 {
@@ -46,8 +53,11 @@ internal sealed class Fixture : IDisposable
 
     public string Protos => Path.Combine(_folder.FullName, "protos");
 
-    public FileDescriptorSet Describe() => Protoc.Describe(
-        [Protos, Path.Combine(Repository, "cloudapi"), Path.Combine(Repository, "cloudapi/third_party/googleapis")], Files);
+    /// <summary>The first root has the protos to generate; the others only resolve imports.</summary>
+    public string[] Roots =>
+        [Protos, Path.Combine(Repository, "cloudapi"), Path.Combine(Repository, "cloudapi/third_party/googleapis")];
+
+    public FileDescriptorSet Describe() => Protoc.Describe(Roots, Files);
 
     public FileDescriptorSet Rewritten()
     {

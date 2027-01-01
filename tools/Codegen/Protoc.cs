@@ -35,8 +35,13 @@ internal static class Protoc
     }
 
     /// <summary>Writes the messages and enums of the files; the folders repeat the namespaces.</summary>
-    public static void GenerateMessages(FileDescriptorSet set, IEnumerable<string> files, string outDir)
+    public static void GenerateMessages(FileDescriptorSet set, IReadOnlyCollection<string> files, string outDir)
     {
+        if (files.Count == 0)
+        {
+            return;
+        }
+
         var input = Path.GetTempFileName();
         try
         {
