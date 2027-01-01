@@ -37,12 +37,18 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   `curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --install-dir .dotnet --no-path`, then
   `export PATH="$PWD/.dotnet:$PATH"`
 - `git submodule update --init`: get `cloudapi/` in an existing clone
-- `dotnet build`: build everything; any warning is an error
-- `dotnet test`: the tests; those of the built package are skipped
+- `dotnet run --project tools/Codegen -c Release`: regenerate `src/YcSdk/Generated/` and `tools/Codegen/required.txt` from
+  `cloudapi/` (3 seconds, offline; not on Alpine: `protoc` of `Grpc.Tools` needs glibc). CI fails if the committed output
+  differs from a fresh one
+- `dotnet build -c Release`: build everything; any warning is an error. Use Release everywhere: the library compiles for
+  most of a minute, and CI and `tests/aot.sh` use Release too
+- `dotnet test -c Release`: the tests; those of the built package are skipped. Only the generator:
+  `--filter-namespace YcSdk.Tests.Codegen`
 - `bash tests/aot.sh [RID]`: pack `YcSdk`, publish `tests/YcSdk.AotApp` from that package with Native AOT, test the
   package and run the binary. There is no cross-OS compilation: run it on the OS you check. Linux needs `clang` and
   zlib headers; the images `mcr.microsoft.com/dotnet/sdk:10.0-noble-aot` and `10.0-alpine-aot` have them
-- `dotnet format`: fix the style; CI runs it with `--verify-no-changes`
+- `dotnet format whitespace --exclude src/YcSdk/Generated` and `dotnet format style --exclude src/YcSdk/Generated`: fix
+  the style; CI runs both with `--verify-no-changes`. The plain `dotnet format` also runs the analyzers and is slow
 
 ## Conventions
 
@@ -51,6 +57,10 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   real problem.
 - Dependencies of the package are limited by spec §8.1 and checked by `PackageTests`; do not add others. Tests and
   tools are not limited.
+- `src/YcSdk/Generated/` and `tools/Codegen/required.txt` are owned by the generator: never edit them; change
+  `tools/Codegen`, regenerate, commit both.
+- Handwritten files and folders in `src/YcSdk/` must not take the name of a cloudapi folder; the generator checks it.
+- The version of `Grpc.Tools` brings `protoc`; `Google.Protobuf` must not be older than that `protoc`.
 - Package versions live in `Directory.Packages.props`, the version of `YcSdk` in `Directory.Build.props`.
 - A check of SDK behavior goes to `tests/YcSdk.AotApp/Checks.cs`: it runs under JIT in `dotnet test` and in the Native
   AOT binary in `tests/aot.sh`.

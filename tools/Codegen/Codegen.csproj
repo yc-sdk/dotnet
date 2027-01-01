@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>YcSdk.Codegen</AssemblyName>
+    <RootNamespace>YcSdk.Codegen</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <!-- Only for protoc and the well-known protos in it. -->
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" GeneratePathProperty="true" />
+    <AssemblyMetadata Include="GrpcTools" Value="$(PkgGrpc_Tools)" />
+    <InternalsVisibleTo Include="YcSdk.Tests" />
+  </ItemGroup>
+</Project>

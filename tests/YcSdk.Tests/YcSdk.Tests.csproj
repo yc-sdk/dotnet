@@ -8,6 +8,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="../../src/YcSdk/YcSdk.csproj" />
+    <ProjectReference Include="../../tools/Codegen/Codegen.csproj" />
     <Compile Include="../YcSdk.AotApp/Checks.cs" />
     <Using Include="Xunit" />
   </ItemGroup>

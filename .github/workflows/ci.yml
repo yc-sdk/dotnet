@@ -35,12 +35,22 @@ jobs:
       - if: matrix.container
         run: apk add --no-cache bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: ${{ !matrix.container }}
       - if: ${{ !matrix.container }}
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: dotnet build
-      - run: dotnet test --no-build
+      # The committed code must equal a fresh generation, on each system. protoc of Grpc.Tools needs glibc: not on Alpine.
+      - if: ${{ !matrix.container }}
+        run: |
+          dotnet run --project tools/Codegen -c Release
+          git add -A
+          git diff --cached --stat --exit-code
+        shell: bash
+      # Release only, here and in aot.sh: the library takes most of a minute to compile.
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
       - run: bash tests/aot.sh
         shell: bash # on Windows, plain `bash` may be the WSL one
 
@@ -52,4 +62,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: dotnet format --verify-no-changes
+      # Not the plain `dotnet format`: it also runs the analyzers, which the build does anyway, and takes minutes.
+      - run: dotnet format whitespace --verify-no-changes --exclude src/YcSdk/Generated
+      - run: dotnet format style --verify-no-changes --exclude src/YcSdk/Generated
