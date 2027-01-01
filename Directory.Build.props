@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- The only place where the package version is set. -->
+    <Version>0.0.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A new low, moderate or high advisory must not break the build; a critical one (NU1904) must. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903</WarningsNotAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

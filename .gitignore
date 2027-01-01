@@ -1,0 +1,6 @@
+/docs/
+.remember/
+/.dotnet/
+/artifacts/
+bin/
+obj/
