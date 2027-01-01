@@ -8,6 +8,10 @@
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
   </ItemGroup>
+  <!-- Brings protoc; Google.Protobuf above must not be older than it. -->
+  <ItemGroup Label="Generator">
+    <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
+  </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="YcSdk" Version="$(Version)" />
