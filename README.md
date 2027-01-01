@@ -14,8 +14,8 @@ Work in progress, not published yet.
 ```sh
 git clone --recurse-submodules https://github.com/yc-sdk/dotnet.git
 cd dotnet
-dotnet build
-dotnet test
+dotnet build -c Release
+dotnet test -c Release
 bash tests/aot.sh   # needs the Native AOT prerequisites: https://aka.ms/nativeaot-prerequisites
 ```
 
