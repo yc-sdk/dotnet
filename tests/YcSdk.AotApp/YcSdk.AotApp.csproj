@@ -7,7 +7,17 @@
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(YcSdkPackage)' != 'true'">
     <ProjectReference Include="../../src/YcSdk/YcSdk.csproj" />
+  </ItemGroup>
+
+  <!-- tests/aot.sh: consume the built nupkg like a user does, with a package folder of its own. -->
+  <PropertyGroup Condition="'$(YcSdkPackage)' == 'true'">
+    <AotArtifacts>$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), ../../artifacts/aot))</AotArtifacts>
+    <RestoreAdditionalProjectSources>$(AotArtifacts)feed</RestoreAdditionalProjectSources>
+    <RestorePackagesPath>$(AotArtifacts)packages</RestorePackagesPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(YcSdkPackage)' == 'true'">
+    <PackageReference Include="YcSdk" />
   </ItemGroup>
 </Project>
