@@ -6,7 +6,8 @@ Work in progress, not published yet.
 
 ## Requirements
 
-.NET 10 on Linux (glibc or musl), macOS or Windows.
+.NET 10 on Linux (glibc or musl), macOS or Windows. The SDK does not work in Yandex Cloud Functions until they get a
+.NET 10 runtime.
 
 ## Development
 
