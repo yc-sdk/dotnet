@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="src/YcSdk/YcSdk.csproj" />
+  <Project Path="tests/YcSdk.AotApp/YcSdk.AotApp.csproj" />
+  <Project Path="tests/YcSdk.Tests/YcSdk.Tests.csproj" />
 </Solution>

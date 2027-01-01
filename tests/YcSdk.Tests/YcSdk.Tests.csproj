@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../../src/YcSdk/YcSdk.csproj" />
+    <Compile Include="../YcSdk.AotApp/Checks.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
