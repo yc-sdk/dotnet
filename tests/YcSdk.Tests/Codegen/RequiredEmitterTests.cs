@@ -121,12 +121,19 @@ public class RequiredEmitterTests
               string config_set_7 = 4 {{Required}};
               string types = 5 {{Required}};
               string mixedCase = 6 {{Required}};
+              string parser = 7 {{Required}};
+              string descriptor = 8 {{Required}};
+              string clone = 9 {{Required}};
+              string equals = 10 {{Required}};
+              string merge_from = 11 {{Required}};
+              string _2x = 12 {{Required}};
             }
             """));
 
         var messages = fixture.Messages()["Demo/V1/Thing.g.cs"];
         var code = new RequiredEmitter(new TypeIndex(fixture.Rewritten())).Emit().Single(f => f.Namespace == "YcSdk.Demo.V1").Code;
-        foreach (var property in new[] { "Zone_", "V4Cidr", "Ipv6Addr", "ConfigSet7", "Types_", "MixedCase" })
+        foreach (var property in new[] { "Zone_", "V4Cidr", "Ipv6Addr", "ConfigSet7", "Types_", "MixedCase", "Parser_", "Descriptor_", "Clone_", "Equals_",
+            "MergeFrom_", "_2X" })
         {
             Assert.Contains($"public string {property} {{", messages);
             Assert.Contains($"if (m.{property}.Length == 0)", code);

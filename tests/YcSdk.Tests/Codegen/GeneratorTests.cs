@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using YcSdk.Codegen;
 
 namespace YcSdk.Tests.Codegen;
@@ -65,7 +66,39 @@ public class GeneratorTests
         Assert.Throws<GeneratorException>(() => library.Generate(bad));
 
         Assert.Equal(before, library.Files);
-        Assert.Equal(["Generated"], library.Folders);
+    }
+
+    [ProtocFact]
+    [UnsupportedOSPlatform("windows")]
+    public void Output_that_cannot_be_deleted_does_not_damage_the_new_one()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "uses Unix permissions");
+        using var fixture = new Fixture(("demo/v1/thing_service.proto", Good));
+        using var library = new Library();
+        library.Generate(fixture);
+        var complete = library.Files;
+        library.Write("Generated/Old/Locked.g.cs", "old");
+        var locked = library.Path("Generated/Old");
+        File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        Assert.ThrowsAny<SystemException>(() => library.Generate(fixture));
+
+        Assert.Equal(complete, library.Files);
+        File.SetUnixFileMode(library.Path(Generator.StagingFolder + "/old/Old"),
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    [ProtocFact]
+    public void Leftovers_of_an_interrupted_run_are_dropped()
+    {
+        using var fixture = new Fixture(("demo/v1/thing_service.proto", Good));
+        using var library = new Library();
+        library.Write(Generator.StagingFolder + "/new/Ghost/V1/Ghost.g.cs", "ghost");
+
+        library.Generate(fixture);
+
+        Assert.DoesNotContain(library.Files.Keys, path => path.Contains("Ghost"));
+        Assert.False(Directory.Exists(library.Path(Generator.StagingFolder)));
     }
 
     [ProtocTheory]
@@ -97,17 +130,17 @@ public class GeneratorTests
     {
         private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("yc-sdk-library-");
 
-        public string RequiredList => Path.Combine(_folder.FullName, "required.txt");
+        public string RequiredList => Path("required.txt");
 
-        public IEnumerable<string> Folders => _folder.GetDirectories().Select(d => d.Name);
+        public string Path(string path) => System.IO.Path.Combine(_folder.FullName, path);
 
         public Dictionary<string, string> Files
         {
             get
             {
-                var generated = Path.Combine(_folder.FullName, "Generated");
+                var generated = Path("Generated");
                 return Directory.GetFiles(generated, "*", SearchOption.AllDirectories).ToDictionary(
-                    f => Path.GetRelativePath(generated, f).Replace('\\', '/'), File.ReadAllText);
+                    f => System.IO.Path.GetRelativePath(generated, f).Replace('\\', '/'), File.ReadAllText);
             }
         }
 
@@ -115,8 +148,8 @@ public class GeneratorTests
 
         public void Write(string path, string text)
         {
-            var file = Path.Combine(_folder.FullName, path);
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var file = Path(path);
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
             File.WriteAllText(file, text);
         }
 

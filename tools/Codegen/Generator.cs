@@ -5,6 +5,9 @@ namespace YcSdk.Codegen;
 /// <summary>The whole run: protos → src/YcSdk/Generated/ and the list of required fields.</summary>
 internal static class Generator
 {
+    /// <summary>Under obj/, so leftovers of an interrupted run are neither compiled nor committed.</summary>
+    internal const string StagingFolder = "obj/codegen";
+
     /// <param name="roots">Import roots; everything under yandex/ of the first one is generated.</param>
     /// <param name="library">The project folder; its folder Generated is replaced as a whole.</param>
     /// <param name="requiredList">The file for the sorted list of required fields.</param>
@@ -46,34 +49,38 @@ internal static class Generator
         CheckPaths(output.Keys.Concat(files.Select(MessagesPath)));
 
         var generated = Path.Combine(library, "Generated");
-        var staging = generated + ".tmp";
+        var work = Path.Combine(library, StagingFolder);
+        var staging = Path.Combine(work, "new");
+        var old = Path.Combine(work, "old");
+        DeleteFolder(work);
+        Directory.CreateDirectory(staging);
+        Protoc.GenerateMessages(set, [.. protos.Where(Names.IsCore)], Path.Combine(staging, "Core"));
+        Protoc.GenerateMessages(set, [.. protos.Where(p => !Names.IsCore(p))], staging);
+        foreach (var (path, code) in output)
+        {
+            var file = Path.Combine(staging, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, code);
+        }
+
+        // Two renames: whatever fails, a complete output is in place.
+        if (Directory.Exists(generated))
+        {
+            Directory.Move(generated, old);
+        }
+
         try
         {
-            Protoc.GenerateMessages(set, [.. protos.Where(Names.IsCore)], Path.Combine(staging, "Core"));
-            Protoc.GenerateMessages(set, [.. protos.Where(p => !Names.IsCore(p))], staging);
-            foreach (var (path, code) in output)
-            {
-                var file = Path.Combine(staging, path);
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                File.WriteAllText(file, code);
-            }
-
-            if (Directory.Exists(generated))
-            {
-                Directory.Delete(generated, recursive: true);
-            }
-
             Directory.Move(staging, generated);
         }
-        finally
+        catch (Exception) when (Directory.Exists(old))
         {
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
+            Directory.Move(old, generated);
+            throw;
         }
 
         File.WriteAllText(requiredList, string.Concat(required.Fields().Select(f => f + "\n")));
+        DeleteFolder(work);
 
         void Add(string path, string code)
         {
@@ -81,6 +88,14 @@ internal static class Generator
             {
                 throw new GeneratorException($"two files {path}");
             }
+        }
+    }
+
+    private static void DeleteFolder(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
         }
     }
 

@@ -44,6 +44,8 @@ internal static class Checks
                 return e.StatusCode == StatusCode.Internal;
             }
         });
+        await CheckAsync("a client without an SDK is rejected", () => Task.FromResult(
+            Error<ArgumentNullException>(() => new InstanceGroupClient(null!)) is { ParamName: "sdk" }));
         await CheckAsync("a null request is rejected", () => Task.FromResult(
             Error<ArgumentNullException>(() => Groups.CreateAsync(null!)) is { ParamName: "request" }));
         await CheckAsync("a missing required field is rejected", () => Task.FromResult(

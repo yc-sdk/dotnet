@@ -7,6 +7,13 @@ internal static class Names
 {
     private const string Root = "yandex/cloud/";
 
+    // reserved_member_names in csharp_helpers.cc of protoc.
+    private static readonly string[] ReservedProperties =
+    [
+        "Types", "Descriptor", "Equals", "ToString", "GetHashCode", "WriteTo", "Clone", "CalculateSize", "MergeFrom",
+        "OnConstruction", "Parser",
+    ];
+
     private static readonly string[] CoreFolders = ["api", "operation", "endpoint"];
 
     public static bool IsOurs(string protoPath) => protoPath.StartsWith("yandex/", StringComparison.Ordinal);
@@ -57,7 +64,12 @@ internal static class Names
         }
 
         var property = name.ToString();
-        return property == message || property is "Types" or "Descriptor" ? property + "_" : property;
+        if (char.IsAsciiDigit(property[0]))
+        {
+            property = "_" + property;
+        }
+
+        return property == message || ReservedProperties.Contains(property) ? property + "_" : property;
     }
 
     private static string Segment(string folder) =>

@@ -8,7 +8,7 @@ namespace YcSdk.Internal;
 /// </summary>
 internal sealed class ServiceStub(Sdk sdk, string service)
 {
-    private readonly Sdk _sdk = sdk;
+    private readonly Sdk _sdk = sdk ?? throw new ArgumentNullException(nameof(sdk));
 
     public Task<TResponse> UnaryAsync<TRequest, TResponse>(
         string method, TRequest request, Func<TRequest, string?>? missing,

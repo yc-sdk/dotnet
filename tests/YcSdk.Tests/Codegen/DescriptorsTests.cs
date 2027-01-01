@@ -75,4 +75,28 @@ public class DescriptorsTests
         Assert.Contains("/// The name.\n    /// Required.\n    /// </summary>", code);
         Assert.Contains("/// After the field.\n", code);
     }
+
+    [ProtocFact]
+    public void Line_ends_of_the_checkout_do_not_matter()
+    {
+        const string body = "message Thing {\n  // First.\n  //\n  //\n  // Last.\n  string name = 1;\n}\n";
+        using var unix = new Fixture(("demo/v1/thing.proto", body));
+        using var windows = new Fixture(("demo/v1/thing.proto", body.Replace("\n", "\r\n")));
+
+        Assert.Equal(
+            unix.Messages()["Demo/V1/Thing.g.cs"], windows.Messages()["Demo/V1/Thing.g.cs"], ignoreLineEndingDifferences: false);
+    }
+
+    // Presence works differently there, and the check of required fields would be silently wrong.
+    [ProtocTheory]
+    [InlineData("edition = \"2023\";")]
+    [InlineData("syntax = \"proto2\";")]
+    public void Only_proto3_is_supported(string syntax)
+    {
+        using var fixture = new Fixture(("demo/v1/thing.proto", "message Thing {}"));
+        var file = Path.Combine(fixture.Protos, fixture.Files[0]);
+        File.WriteAllText(file, File.ReadAllText(file).Replace("syntax = \"proto3\";", syntax));
+
+        Assert.Contains("demo/v1/thing.proto: only proto3", Assert.Throws<GeneratorException>(fixture.Rewritten).Message);
+    }
 }

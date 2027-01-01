@@ -28,6 +28,22 @@ internal static class Descriptors
     public static void Rewrite(FileDescriptorSet set)
     {
         var files = set.File.Where(f => Names.IsOurs(f.Name)).ToList();
+        foreach (var file in files)
+        {
+            // Presence of fields works differently in proto2 and editions: the checks would be silently wrong.
+            if (file.Syntax != "proto3")
+            {
+                throw new GeneratorException($"{file.Name}: only proto3 is supported");
+            }
+
+            // A Windows checkout may have CRLF, and protoc keeps the CR in comments.
+            foreach (var location in file.SourceCodeInfo.Location)
+            {
+                location.LeadingComments = location.LeadingComments.Replace("\r", "");
+                location.TrailingComments = location.TrailingComments.Replace("\r", "");
+            }
+        }
+
         SetNamespaces(files);
         RenameReserved(files);
         foreach (var file in files)
